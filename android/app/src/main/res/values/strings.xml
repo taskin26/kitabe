@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kitabe</string>
+    <string name="title_activity_main">Kitabe</string>
+    <string name="package_name">com.kitabe.app</string>
+    <string name="custom_url_scheme">com.kitabe.app</string>
+</resources>

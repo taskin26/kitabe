@@ -1,0 +1,6 @@
+{
+  "appId": "com.kitabe.app",
+  "appName": "Kitabe",
+  "webDir": "dist",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
