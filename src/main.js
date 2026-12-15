@@ -52,6 +52,7 @@ document.getElementById('app').innerHTML = `
   <div class="panel">
     <div class="grup"><b>Yazının dili</b><div class="cipler" id="dil">${DILLER.map(([k, t]) => `<button class="cip" data-d="${k}" aria-pressed="${k === dil}">${t}</button>`).join('')}</div></div>
     <label class="anahtar"><input type="checkbox" id="trans" checked>Latin harfli okunuşu da göster (transkripsiyon)</label>
+    <label class="anahtar"><input type="checkbox" id="gorunen" checked>Sadece görüneni oku (tahminle tamamlama yapma)</label>
     <button class="btn" id="oku" disabled>Yazıyı oku</button>
     <p class="durum" id="durum" role="status"></p>
   </div>
@@ -59,6 +60,9 @@ document.getElementById('app').innerHTML = `
   <section class="sonuc" id="sonuc" hidden>
     <div class="sonuc-bas"><div><h2 id="sBaslik">Okuma sonucu</h2><div class="rozetler" id="sRozet"></div></div>
       <div class="eylem"><button class="btn ikincil" id="dinle">🔊 Anlamını dinle</button><button class="btn ikincil" id="kopya">Kopyala</button></div></div>
+    <div class="buluntu" id="kBuluntu" hidden><b>Yeni bir buluntu olabilir</b>
+      <p>Bu yazıt kayıtlı, yayımlanmış bir eser olarak tanınmadı. Türkiye'de tarihi eser bulanlar, bulduklarını <b>en geç 3 gün içinde</b> en yakın müze müdürlüğüne, köyde muhtara, diğer yerlerde mülki amire bildirmekle yükümlüdür (2863 sayılı Kanun, madde 4).</p>
+      <p>Eseri yerinden oynatmayın, temizlemeye çalışmayın; yerini ve fotoğraflarını saklayın.</p></div>
     <div class="kartlar">
       <div class="kart genis"><h3>Ne anlama geliyor?</h3><div class="metin anlam" id="sCeviri"></div></div>
       <div class="kart"><h3>Özgün yazı</h3><div class="metin ozgun" id="sOzgun" dir="auto"></div></div>
@@ -103,11 +107,14 @@ $('alan').onclick = async () => {
 $('dosya').onchange = e => { const f = e.target.files[0]; if (f) resimAyarla(f); e.target.value = ''; };
 
 /* ---------------- Gemini ile okuma ---------------- */
-function istem(trans) {
+function istem(trans, gorunen) {
   return `Sen tarihî yazıtlar ve belgeler konusunda uzman bir epigraf ve paleografsın. Ekteki fotoğraftaki yazıyı oku.
 Yazının dili: ${DIL_ADI[dil]}.
 Kurallar:
 - Uydurma yapma. Okuyamadığın harf ya da kelimeleri özgün metinde ve okunuşta [?] ile, kırık/eksik kısımları [...] ile göster.
+${gorunen
+  ? '- YALNIZCA fotoğrafta gerçekten görünen harfleri oku. Yazıt bilinen bir esere benzese bile ezberinden ya da başka kaynaklardan tamamlama YAPMA; görünmeyen her yeri [?] veya [...] olarak bırak. Çeviriyi yalnızca okunan kısma göre yap. Eksik yerlerin olası anlamını istersen açıklamada "olası" diye ayrıca belirt.'
+  : '- Kırık ya da eksik yerleri epigrafi kurallarına göre tamamlayabilirsin, ama tamamladığın her yeri özgün metinde ve okunuşta köşeli parantez [ ] içinde göster ve belirsiz listesinde belirt.'}
 - Tahmin ettiğin okumaları "belirsiz" listesinde açıkça belirt.
 - Tarih geçiyorsa (Hicri, Rumi, Roma konsüllük yılı, Bizans endiksiyonu, dünya yılı vb.) Miladi karşılığını ver.
 - Kısaltmaları (ör. Latincede IMP, COS) açıklamada aç.
@@ -123,7 +130,10 @@ Yalnızca şu alanları içeren JSON döndür:
  "aciklama": "2-5 cümle: ne olduğu, kim için/kim tarafından, ne zaman, ilginç bir not",
  "tarih": "Miladi tarih ya da dönem tahmini, bilinmiyorsa boş",
  "guven": "yüksek | orta | düşük",
- "belirsiz": ["emin olunamayan yerler hakkında kısa notlar"]}`;
+ "belirsiz": ["emin olunamayan yerler hakkında kısa notlar"],
+ "eser_mi": fotoğraftaki nesne taşınır ya da taşınmaz bir tarihî eser ise (taş yazıt, kitabe, mezar taşı, stel, lahit, mil taşı, sikke, mozaik vb.) true; kâğıt aile belgesi, mektup, tapu, kitap sayfası ya da modern bir kopya ise false,
+ "bilinen": "bu yazıtın yayımlanmış/kayıtlı bilinen bir eser olduğundan eminsen 'evet', değilsen 'bilinmiyor'",
+ "bilinen_not": "bilinen bir eserse kısaca hangisi olduğu (yeri, müzesi ya da yayın adı); değilse boş"}`;
 }
 const base64 = blob => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.onerror = j; f.readAsDataURL(blob); });
 function jsonBul(t) {
@@ -131,9 +141,9 @@ function jsonBul(t) {
   if (a < 0 || b < a) throw { kod: 'json' };
   return JSON.parse(s.slice(a, b + 1));
 }
-async function geminiOku(blob, trans) {
+async function geminiOku(blob, trans, gorunen) {
   const govde = {
-    contents: [{ role: 'user', parts: [{ text: istem(trans) }, { inline_data: { mime_type: 'image/jpeg', data: await base64(blob) } }] }],
+    contents: [{ role: 'user', parts: [{ text: istem(trans, gorunen) }, { inline_data: { mime_type: 'image/jpeg', data: await base64(blob) } }] }],
     generationConfig: { responseMimeType: 'application/json' }
   };
   const ctrl = new AbortController(); const zam = setTimeout(() => ctrl.abort(), 90000);
@@ -174,19 +184,20 @@ $('oku').onclick = async () => {
   $('sonuc').hidden = true; $('bekle').hidden = false;
   let i = 0; const zam = setInterval(() => { i = (i + 1) % ASAMA.length; $('bekleYazi').textContent = ASAMA[i]; }, 4000);
   try {
-    const v = await geminiOku(resim, $('trans').checked);
+    const v = await geminiOku(resim, $('trans').checked, $('gorunen').checked);
     if (!v.bulundu) durum('Bu fotoğrafta okunabilir bir yazı bulunamadı. Yazıya daha yakından ve düz açıyla çekmeyi deneyin.', true);
     else { goster(v); kaydet(v); }
   } catch (e) { durum(hataMetni(e), true); }
   finally { clearInterval(zam); $('bekle').hidden = true; mesgul = false; $('oku').disabled = !resim; }
 };
 
+const bilinenMi = v => String(v.bilinen || '').toLocaleLowerCase('tr').startsWith('evet');
 const ilkBuyuk = s => s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s;
 function goster(v) {
   son = v;
   $('sBaslik').textContent = [v.tur, v.dil].filter(Boolean).map(ilkBuyuk).join(' · ') || 'Okuma sonucu';
   const g = String(v.guven || '').toLocaleLowerCase('tr'), gk = g.startsWith('y') ? 'yuksek' : g.startsWith('o') ? 'orta' : 'dusuk';
-  $('sRozet').replaceChildren(...[[`Okuma güveni: ${v.guven || 'bilinmiyor'}`, gk], [v.yazi, ''], [v.tarih, '']].filter(([t]) => t).map(([t, c]) => { const s = document.createElement('span'); s.className = 'rozet ' + c; s.textContent = t; return s; }));
+  $('sRozet').replaceChildren(...[[`Okuma güveni: ${v.guven || 'bilinmiyor'}`, gk], [v.yazi, ''], [v.tarih, ''], [bilinenMi(v) ? 'Bilinen eser' + (v.bilinen_not ? ': ' + String(v.bilinen_not).slice(0, 80) : '') : '', 'yuksek']].filter(([t]) => t).map(([t, c]) => { const s = document.createElement('span'); s.className = 'rozet ' + c; s.textContent = t; return s; }));
   $('sCeviri').textContent = v.ceviri || '—';
   $('sOzgun').textContent = v.ozgun || '—';
   $('sTrans').textContent = v.transkripsiyon || '';
@@ -195,6 +206,7 @@ function goster(v) {
   const b = Array.isArray(v.belirsiz) ? v.belirsiz.filter(Boolean).map(String) : [];
   $('sBelirsiz').replaceChildren(...b.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
   $('kBelirsiz').hidden = !b.length;
+  $('kBuluntu').hidden = !(v.eser_mi === true && !bilinenMi(v));
   $('sonuc').hidden = false;
   setTimeout(() => $('sonuc').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }

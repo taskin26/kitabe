@@ -84,3 +84,6 @@ label.alanlbl{display:grid;gap:6px;font-weight:600;font-size:15px}
 .form input[type=text],.form input[type=password]{font-size:16px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:50px;width:100%}
 .adimlar{margin:0;padding-inline-start:20px;font-size:15px}
 .adimlar li{margin:4px 0}
+.buluntu{margin-top:16px;border-radius:16px;padding:16px;background:color-mix(in srgb,#d99a1a 15%,var(--bg));border:2px solid color-mix(in srgb,#d99a1a 55%,transparent)}
+.buluntu>b{display:block;font-size:17px}
+.buluntu p{margin:6px 0 0;font-size:15px}
