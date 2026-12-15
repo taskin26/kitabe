@@ -13,7 +13,7 @@ Her okumada şunlar gösterilir:
 
 ## Kurulum
 1. APK'yı indirip kurun.
-2. https://aistudio.google.com adresinden bir **Gemini API anahtarı** alın.
+2. https://aistudio.google.com adresinden bir **Gemini API anahtarı** alın (AQ. ya da AIza ile başlar).
 3. Uygulamada sağ üstteki ⚙ **Ayarlar**'a anahtarı yapıştırın ve **Bağlantıyı dene** düğmesine basın.
 
 Anahtar yalnızca telefonda saklanır. Okumalar doğrudan Google Gemini'ye gönderilir, başka bir sunucu kullanılmaz.

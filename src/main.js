@@ -250,21 +250,21 @@ function modal(baslik, html) {
 }
 function ayarlar() {
   const m = modal('Ayarlar', `<form class="form" id="af" novalidate>
-    <label class="alanlbl">Gemini API anahtarı<input type="password" id="aAnahtar" autocomplete="off" placeholder="AIza…"></label>
+    <label class="alanlbl">Gemini API anahtarı<input type="password" id="aAnahtar" autocomplete="off" placeholder="AQ.… ya da AIza…"></label>
     <label class="anahtar"><input type="checkbox" id="aGoster">Anahtarı göster</label>
     <label class="alanlbl">Model<input type="text" id="aModel" autocomplete="off"></label>
     <p class="not">Varsayılan: ${VARSAYILAN_MODEL}. "Model bulunamadı" hatası alırsanız Google AI Studio'daki güncel model adını yazın.</p>
     <p class="durum" id="aDurum"></p>
     <div class="eylem"><button type="button" class="btn ikincil" id="aDene">Bağlantıyı dene</button><button class="btn mavi">Kaydet</button></div>
     <h3 style="margin-top:10px">Anahtar nasıl alınır?</h3>
-    <ol class="adimlar"><li>aistudio.google.com adresine Google hesabınızla girin.</li><li>"Get API key" bölümünden yeni bir anahtar oluşturun.</li><li>AIza… ile başlayan anahtarı kopyalayıp yukarıya yapıştırın.</li></ol>
+    <ol class="adimlar"><li>aistudio.google.com adresine Google hesabınızla girin.</li><li>"Get API key" bölümünden yeni bir anahtar oluşturun.</li><li>AQ. (ya da AIza) ile başlayan anahtarı "Anahtarı kopyala" ile kopyalayıp yukarıya yapıştırın.</li></ol>
     <p class="not">Anahtar yalnızca bu telefonda saklanır, başka hiçbir yere gönderilmez; okumalar doğrudan Google Gemini'ye yapılır. Anahtarınızı kimseyle paylaşmayın.</p>
   </form>`);
   const el = m.el;
   el.querySelector('#aAnahtar').value = anahtar;
   el.querySelector('#aModel').value = model;
   el.querySelector('#aGoster').onchange = e => { el.querySelector('#aAnahtar').type = e.target.checked ? 'text' : 'password'; };
-  const al = () => ({ a: el.querySelector('#aAnahtar').value.trim(), m: el.querySelector('#aModel').value.trim() || VARSAYILAN_MODEL });
+  const al = () => ({ a: el.querySelector('#aAnahtar').value.replace(/\s+/g, ''), m: el.querySelector('#aModel').value.trim() || VARSAYILAN_MODEL });
   const d = (t, h) => { const x = el.querySelector('#aDurum'); x.textContent = t; x.className = 'durum' + (h ? ' hata' : ''); };
   el.querySelector('#aDene').onclick = async () => {
     const { a, m: md } = al(); if (!a) return d('Önce anahtarı yapıştırın.', true);
@@ -276,7 +276,7 @@ function ayarlar() {
   };
   el.querySelector('#af').onsubmit = async e => {
     e.preventDefault(); const { a, m: md } = al();
-    if (a && !/^[A-Za-z0-9_\-]{20,}$/.test(a)) return d('Anahtar biçimi hatalı görünüyor.', true);
+    if (a && !/^[A-Za-z0-9_.\-]{20,}$/.test(a)) return d('Anahtar biçimi hatalı görünüyor.', true);
     anahtar = a; model = md; await ayarKaydet(); m.kapat(); anahtarUyari(); durum(anahtar ? 'Ayarlar kaydedildi.' : '');
   };
 }
